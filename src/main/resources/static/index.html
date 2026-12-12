@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citas · Ingreso</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+<body>
+  <header class="barra"><h1>Sistema de citas</h1></header>
+  <main>
+    <section class="tarjeta estrecha">
+      <div class="pestanas">
+        <button class="activa" data-tab="login">Ingresar</button>
+        <button data-tab="registro">Registrar negocio</button>
+      </div>
+
+      <form id="form-login">
+        <label>Correo <input name="email" type="email" required autocomplete="username"></label>
+        <label>Contraseña <input name="password" type="password" required autocomplete="current-password"></label>
+        <button type="submit">Ingresar</button>
+      </form>
+
+      <form id="form-registro" class="oculto">
+        <label>Nombre del negocio <input name="nombreNegocio" required maxlength="100"></label>
+        <label>Dirección pública (slug) <input name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" minlength="3" maxlength="60" placeholder="barberia-el-centro"></label>
+        <p class="ayuda">Tus clientes reservarán en <code>/reservar.html?negocio=<span id="slug-vista">tu-slug</span></code></p>
+        <div class="fila">
+          <label>Teléfono <input name="telefono" maxlength="30"></label>
+          <label>Dirección <input name="direccion" maxlength="150"></label>
+        </div>
+        <label>Tu nombre <input name="nombreAdmin" required maxlength="100"></label>
+        <label>Correo <input name="email" type="email" required autocomplete="username"></label>
+        <label>Contraseña <input name="password" type="password" required minlength="8" autocomplete="new-password"></label>
+        <button type="submit">Crear negocio</button>
+      </form>
+    </section>
+  </main>
+  <script src="/js/comun.js"></script>
+  <script>
+    if (sesion.token) location.href = "/panel.html";
+    $$(".pestanas button").forEach((b) => b.addEventListener("click", () => {
+      $$(".pestanas button").forEach((x) => x.classList.toggle("activa", x === b));
+      $("#form-login").classList.toggle("oculto", b.dataset.tab !== "login");
+      $("#form-registro").classList.toggle("oculto", b.dataset.tab !== "registro");
+    }));
+    $("#form-registro [name=slug]").addEventListener("input", (e) => ($("#slug-vista").textContent = e.target.value || "tu-slug"));
+    async function entrar(ruta, form) {
+      try {
+        const r = await api(ruta, { method: "POST", body: JSON.stringify(datosForm(form)) });
+        sesion.guardar(r);
+        location.href = "/panel.html";
+      } catch (err) { avisar(err.message, true); }
+    }
+    $("#form-login").addEventListener("submit", (e) => { e.preventDefault(); entrar("/api/auth/login", e.target); });
+    $("#form-registro").addEventListener("submit", (e) => { e.preventDefault(); entrar("/api/auth/registro", e.target); });
+  </script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+spring:
+  application:
+    name: sistema-citas
+  datasource:
+    url: ${DB_URL:jdbc:mysql://localhost:3306/citas?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=America/Bogota}
+    username: ${DB_USER:citas}
+    password: ${DB_PASSWORD:citas}
+  jpa:
+    open-in-view: true
+    hibernate:
+      ddl-auto: none
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: America/Bogota
+  flyway:
+    enabled: true
+  jackson:
+    time-zone: America/Bogota
+    serialization:
+      write-dates-as-timestamps: false
+
+server:
+  port: ${PORT:8080}
+  error:
+    include-message: always
+
+app:
+  zona-horaria: America/Bogota
+  demo: ${APP_DEMO:false}
+  url-publica: ${APP_URL_PUBLICA:http://localhost:8080}
+  correo-remitente: ${APP_CORREO_REMITENTE:citas@example.com}
+  jwt:
+    secreto: ${JWT_SECRET:desarrollo-solo-local-cambiar-por-un-secreto-largo}
+    expiracion-minutos: ${JWT_EXPIRACION_MINUTOS:480}
+  recordatorio:
+    horas-antes: 24
+    cron: ${RECORDATORIO_CRON:0 */15 * * * *}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html

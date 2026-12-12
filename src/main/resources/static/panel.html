@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Citas · Panel</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <h1 id="titulo">Panel</h1>
+    <nav>
+      <button data-vista="agenda" class="activa">Agenda</button>
+      <button data-vista="servicios" data-admin>Servicios</button>
+      <button data-vista="equipo" data-admin>Equipo</button>
+      <button data-vista="clientes">Clientes</button>
+      <button data-vista="reportes" data-admin>Reportes</button>
+      <button data-vista="config" data-admin>Configuración</button>
+      <button id="salir">Salir</button>
+    </nav>
+  </header>
+
+  <main>
+    <section id="vista-agenda" class="vista">
+      <div class="tarjeta">
+        <div class="fila entre">
+          <h2>Agenda</h2>
+          <a id="enlace-publico" class="ayuda" target="_blank"></a>
+        </div>
+        <div class="fila">
+          <label>Vista
+            <select id="ag-modo"><option value="dia">Día</option><option value="semana" selected>Semana</option></select>
+          </label>
+          <label>Desde <input type="date" id="ag-fecha"></label>
+          <label data-admin>Empleado <select id="ag-empleado"><option value="">Todos</option></select></label>
+          <button class="sec" id="ag-anterior">◀</button>
+          <button class="sec" id="ag-hoy">Hoy</button>
+          <button class="sec" id="ag-siguiente">▶</button>
+        </div>
+        <div id="ag-lista"></div>
+      </div>
+    </section>
+
+    <section id="vista-servicios" class="vista oculto">
+      <div class="rejilla">
+        <div class="tarjeta">
+          <h2>Servicios</h2>
+          <table><thead><tr><th>Nombre</th><th>Duración</th><th>Precio</th><th>Estado</th><th></th></tr></thead><tbody id="tabla-servicios"></tbody></table>
+        </div>
+        <form class="tarjeta" id="form-servicio">
+          <h2 id="titulo-servicio">Nuevo servicio</h2>
+          <input type="hidden" name="id">
+          <label>Nombre <input name="nombre" required maxlength="100"></label>
+          <div class="fila">
+            <label>Duración (min) <input name="duracionMinutos" type="number" min="5" max="480" step="5" required></label>
+            <label>Precio (COP) <input name="precio" type="number" min="0" step="100" required></label>
+          </div>
+          <label><input type="checkbox" name="activo" checked style="display:inline;width:auto"> Activo</label>
+          <div class="fila"><button type="submit">Guardar</button><button type="reset" class="sec">Limpiar</button></div>
+        </form>
+      </div>
+    </section>
+
+    <section id="vista-equipo" class="vista oculto">
+      <div class="rejilla">
+        <div class="tarjeta">
+          <h2>Equipo</h2>
+          <table><thead><tr><th>Nombre</th><th>Cuenta</th><th>Estado</th><th></th></tr></thead><tbody id="tabla-equipo"></tbody></table>
+        </div>
+        <form class="tarjeta" id="form-empleado">
+          <h2 id="titulo-empleado">Nuevo empleado</h2>
+          <input type="hidden" name="id">
+          <label>Nombre <input name="nombre" required maxlength="100"></label>
+          <h3>Servicios que presta</h3>
+          <div id="emp-servicios"></div>
+          <h3>Cuenta de acceso (opcional)</h3>
+          <label>Correo <input name="email" type="email" maxlength="120"></label>
+          <label>Contraseña <input name="password" type="password" minlength="8" autocomplete="new-password"></label>
+          <label><input type="checkbox" name="activo" checked style="display:inline;width:auto"> Activo</label>
+          <div class="fila"><button type="submit">Guardar</button><button type="reset" class="sec">Limpiar</button></div>
+        </form>
+      </div>
+      <div class="tarjeta oculto" id="panel-horario">
+        <h2 id="titulo-horario">Horario</h2>
+        <p class="ayuda">Agrega varias franjas en un mismo día para definir pausas (por ejemplo 08:00–12:00 y 14:00–18:00).</p>
+        <table><thead><tr><th>Día</th><th>Inicio</th><th>Fin</th><th></th></tr></thead><tbody id="tabla-franjas"></tbody></table>
+        <div class="fila">
+          <label>Día <select id="fr-dia"></select></label>
+          <label>Inicio <input type="time" id="fr-inicio" value="08:00"></label>
+          <label>Fin <input type="time" id="fr-fin" value="12:00"></label>
+          <button class="sec" id="fr-agregar" type="button">Agregar franja</button>
+          <button id="fr-guardar" type="button">Guardar horario</button>
+        </div>
+        <h3>Días libres</h3>
+        <table><thead><tr><th>Fecha</th><th>Motivo</th><th></th></tr></thead><tbody id="tabla-libres"></tbody></table>
+        <div class="fila">
+          <label>Fecha <input type="date" id="dl-fecha"></label>
+          <label>Motivo <input id="dl-motivo" maxlength="120"></label>
+          <button class="sec" id="dl-agregar" type="button">Agregar día libre</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="vista-clientes" class="vista oculto">
+      <div class="tarjeta">
+        <h2>Clientes</h2>
+        <p class="ayuda">Un cliente queda marcado al alcanzar el límite de inasistencias. Tú decides si le exiges confirmación.</p>
+        <table><thead><tr><th>Nombre</th><th>Correo</th><th>Teléfono</th><th>Inasistencias</th><th>Exigir confirmación</th></tr></thead><tbody id="tabla-clientes"></tbody></table>
+      </div>
+    </section>
+
+    <section id="vista-reportes" class="vista oculto">
+      <div class="tarjeta">
+        <div class="fila">
+          <label>Desde <input type="date" id="rp-desde"></label>
+          <label>Hasta <input type="date" id="rp-hasta"></label>
+          <button id="rp-generar">Generar</button>
+        </div>
+        <div id="rp-resultado"></div>
+      </div>
+    </section>
+
+    <section id="vista-config" class="vista oculto">
+      <form class="tarjeta estrecha" id="form-config">
+        <h2>Configuración del negocio</h2>
+        <label>Nombre <input name="nombre" required maxlength="100"></label>
+        <div class="fila">
+          <label>Teléfono <input name="telefono" maxlength="30"></label>
+          <label>Dirección <input name="direccion" maxlength="150"></label>
+        </div>
+        <div class="fila">
+          <label>Anticipación mínima (h) <input name="anticipacionMinimaHoras" type="number" min="0" max="168" required></label>
+          <label>Cancelación gratis hasta (h antes) <input name="horasCancelacionGratis" type="number" min="0" max="168" required></label>
+        </div>
+        <div class="fila">
+          <label>Intervalo entre franjas (min) <input name="intervaloSlotsMin" type="number" min="5" max="120" required></label>
+          <label>Inasistencias para marcar <input name="limiteInasistencias" type="number" min="1" max="20" required></label>
+        </div>
+        <button type="submit">Guardar</button>
+      </form>
+    </section>
+  </main>
+  <script src="/js/comun.js"></script>
+  <script src="/js/panel.js"></script>
+</body>
+</html>

@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi cita</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+<body>
+  <header class="barra"><h1 id="titulo">Mi cita</h1></header>
+  <main>
+    <section class="tarjeta estrecha" id="detalle"><p class="ayuda">Cargando…</p></section>
+    <section class="tarjeta estrecha oculto" id="reprogramar">
+      <h2>Elegir otro horario</h2>
+      <label>Fecha <input type="date" id="fecha"></label>
+      <div id="franjas"></div>
+      <button id="btn-guardar" disabled>Guardar nuevo horario</button>
+    </section>
+  </main>
+  <script src="/js/comun.js"></script>
+  <script src="/js/selector-franjas.js"></script>
+  <script>
+    const token = new URLSearchParams(location.search).get("token");
+    let cita = null, eleccion = null;
+
+    async function cargar() {
+      if (!token) { $("#detalle").innerHTML = "<p>Enlace incompleto.</p>"; return; }
+      try { cita = await api(`/api/public/citas/${encodeURIComponent(token)}`, { publico: true }); pintar(); }
+      catch (err) { $("#detalle").innerHTML = `<p>${esc(err.message)}</p>`; }
+    }
+
+    function pintar() {
+      $("#titulo").textContent = cita.negocioNombre;
+      const abierta = cita.estado === "RESERVADA" || cita.estado === "CONFIRMADA";
+      const ahora = new Date().toLocaleString("sv-SE", { timeZone: TZ }).replace(" ", "T");
+      const gratis = ahora <= cita.cancelacionGratisHasta.slice(0, 16);
+      $("#detalle").innerHTML = `
+        <h2>${esc(cita.servicio)}</h2>
+        <p>Con <b>${esc(cita.empleado)}</b><br>${fechaHora(cita.inicio)} – ${hora(cita.fin)}</p>
+        <p><span class="etiqueta ${cita.estado}">${ESTADOS_ES[cita.estado]}</span></p>
+        ${cita.exigeConfirmacion && cita.estado === "RESERVADA" ? '<p class="marca">El negocio solicita que confirmes tu asistencia.</p>' : ""}
+        ${abierta ? `<p class="ayuda">${gratis ? `Cancelación sin costo hasta el ${fechaHora(cita.cancelacionGratisHasta)}.` : "Ya pasó el plazo de cancelación sin costo; si cancelas quedará registrada como tardía."}</p>
+        <div class="fila">
+          ${cita.estado === "RESERVADA" ? '<button id="btn-confirmar">Confirmar asistencia</button>' : ""}
+          ${gratis ? '<button class="sec" id="btn-reprogramar">Cambiar horario</button>' : ""}
+          <button class="peligro" id="btn-cancelar">Cancelar cita</button>
+        </div>` : `<p><a href="/reservar.html?negocio=${encodeURIComponent(cita.negocioSlug)}">Reservar otra cita</a></p>`}`;
+      $("#btn-confirmar")?.addEventListener("click", () => accion("confirmar", "Asistencia confirmada"));
+      $("#btn-cancelar")?.addEventListener("click", (e) => {
+        if (e.target.dataset.seguro !== "1") { e.target.dataset.seguro = "1"; e.target.textContent = "¿Seguro? Toca de nuevo"; return; }
+        accion("cancelar", "Cita cancelada");
+      });
+      $("#btn-reprogramar")?.addEventListener("click", abrirReprogramar);
+    }
+
+    async function accion(nombre, mensaje) {
+      try { cita = await api(`/api/public/citas/${encodeURIComponent(token)}/${nombre}`, { method: "POST", publico: true }); avisar(mensaje); pintar(); $("#reprogramar").classList.add("oculto"); }
+      catch (err) { avisar(err.message, true); }
+    }
+
+    function abrirReprogramar() {
+      $("#reprogramar").classList.remove("oculto");
+      const f = $("#fecha");
+      f.min = hoyISO(); f.max = sumarDias(hoyISO(), 60); f.value = f.value || cita.inicio.slice(0, 10);
+      buscar();
+    }
+
+    function buscar() {
+      eleccion = null; $("#btn-guardar").disabled = true;
+      pintarFranjasDisponibles({ slug: cita.negocioSlug, servicioId: cita.servicioId, fecha: $("#fecha").value, contenedor: $("#franjas"),
+        alElegir: (e) => { eleccion = e; $("#btn-guardar").disabled = false; } });
+    }
+    $("#fecha").addEventListener("change", buscar);
+
+    $("#btn-guardar").addEventListener("click", async () => {
+      try {
+        cita = await api(`/api/public/citas/${encodeURIComponent(token)}/reprogramar`, { method: "PUT", body: JSON.stringify(eleccion), publico: true });
+        avisar("Horario actualizado"); $("#reprogramar").classList.add("oculto"); pintar();
+      } catch (err) { avisar(err.message, true); buscar(); }
+    });
+
+    cargar();
+  </script>
+</body>
+</html>

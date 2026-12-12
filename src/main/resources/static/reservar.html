@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reservar cita</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/css/estilos.css">
+</head>
+<body>
+  <header class="barra"><h1 id="nombre-negocio">Reservar cita</h1><span id="datos-negocio" class="ayuda" style="color:#d1d5db"></span></header>
+  <main>
+    <section class="tarjeta estrecha" id="paso-reserva">
+      <h2>1. Elige el servicio</h2>
+      <label>Servicio <select id="servicio"></select></label>
+      <label>Profesional <select id="empleado"><option value="">Cualquiera disponible</option></select></label>
+      <h2>2. Elige fecha y hora</h2>
+      <label>Fecha <input type="date" id="fecha"></label>
+      <div id="franjas"></div>
+      <form id="form-datos" class="oculto">
+        <h2>3. Tus datos</h2>
+        <p class="ayuda" id="resumen"></p>
+        <label>Nombre <input name="nombre" required maxlength="100" autocomplete="name"></label>
+        <label>Correo <input name="email" type="email" required maxlength="120" autocomplete="email"></label>
+        <label>Teléfono <input name="telefono" maxlength="30" autocomplete="tel"></label>
+        <label>Notas <textarea name="notas" maxlength="300" rows="2"></textarea></label>
+        <button type="submit">Reservar</button>
+      </form>
+    </section>
+    <section class="tarjeta estrecha oculto" id="paso-listo">
+      <h2>¡Cita reservada!</h2>
+      <p id="listo-detalle"></p>
+      <p class="ayuda">Te enviamos un correo con el enlace para confirmar, cambiar o cancelar. También puedes usar este:</p>
+      <p><a id="listo-enlace"></a></p>
+    </section>
+  </main>
+  <script src="/js/comun.js"></script>
+  <script src="/js/selector-franjas.js"></script>
+  <script>
+    const slug = new URLSearchParams(location.search).get("negocio");
+    let negocio = null, eleccion = null;
+    const fecha = $("#fecha");
+    fecha.min = hoyISO(); fecha.max = sumarDias(hoyISO(), 60); fecha.value = hoyISO();
+
+    async function iniciar() {
+      if (!slug) { $("#paso-reserva").innerHTML = "<p>Falta el negocio en la dirección (?negocio=...).</p>"; return; }
+      try {
+        negocio = await api(`/api/public/negocios/${encodeURIComponent(slug)}`, { publico: true });
+        document.title = `Reservar · ${negocio.nombre}`;
+        $("#nombre-negocio").textContent = negocio.nombre;
+        $("#datos-negocio").textContent = [negocio.direccion, negocio.telefono].filter(Boolean).join(" · ");
+        $("#servicio").innerHTML = negocio.servicios.map((s) => `<option value="${s.id}">${esc(s.nombre)} · ${s.duracionMinutos} min · ${pesos(s.precio)}</option>`).join("");
+        if (!negocio.servicios.length) { $("#franjas").innerHTML = '<p class="ayuda">Este negocio aún no publica servicios.</p>'; return; }
+        pintarEmpleados();
+        buscar();
+      } catch (err) { $("#paso-reserva").innerHTML = `<p>${esc(err.message)}</p>`; }
+    }
+
+    function pintarEmpleados() {
+      const sid = Number($("#servicio").value);
+      $("#empleado").innerHTML = '<option value="">Cualquiera disponible</option>' + negocio.empleados
+        .filter((e) => e.servicioIds.includes(sid)).map((e) => `<option value="${e.id}">${esc(e.nombre)}</option>`).join("");
+    }
+
+    function buscar() {
+      eleccion = null;
+      $("#form-datos").classList.add("oculto");
+      pintarFranjasDisponibles({
+        slug, servicioId: $("#servicio").value, empleadoId: $("#empleado").value, fecha: fecha.value, contenedor: $("#franjas"),
+        alElegir: (e) => {
+          eleccion = e;
+          const emp = negocio.empleados.find((x) => x.id === e.empleadoId);
+          const srv = negocio.servicios.find((x) => x.id == $("#servicio").value);
+          $("#resumen").textContent = `${srv.nombre} con ${emp.nombre}, ${fechaHora(e.inicio)}`;
+          $("#form-datos").classList.remove("oculto");
+        },
+      });
+    }
+
+    $("#servicio").addEventListener("change", () => { pintarEmpleados(); buscar(); });
+    $("#empleado").addEventListener("change", buscar);
+    fecha.addEventListener("change", buscar);
+
+    $("#form-datos").addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const d = datosForm(ev.target);
+      const cuerpo = { servicioId: Number($("#servicio").value), empleadoId: eleccion.empleadoId, inicio: eleccion.inicio, nombre: d.nombre, email: d.email, telefono: d.telefono || null, notas: d.notas || null };
+      try {
+        const c = await api(`/api/public/negocios/${encodeURIComponent(slug)}/citas`, { method: "POST", body: JSON.stringify(cuerpo), publico: true });
+        $("#paso-reserva").classList.add("oculto");
+        $("#paso-listo").classList.remove("oculto");
+        $("#listo-detalle").textContent = `${c.servicio} con ${c.empleado}, ${fechaHora(c.inicio)}.`;
+        const url = `${location.origin}/gestionar.html?token=${c.token}`;
+        $("#listo-enlace").href = url; $("#listo-enlace").textContent = "Gestionar mi cita";
+      } catch (err) { avisar(err.message, true); buscar(); }
+    });
+
+    iniciar();
+  </script>
+</body>
+</html>
