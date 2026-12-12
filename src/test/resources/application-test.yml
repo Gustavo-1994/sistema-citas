@@ -9,6 +9,6 @@ app:
   url-publica: http://localhost:8080
   jwt:
     secreto: secreto-de-pruebas-con-mas-de-treinta-y-dos-caracteres
-    expiracion-minutos: 60
+    expiracion-minutos: 10080 
   recordatorio:
     cron: "-"
