@@ -48,7 +48,14 @@ public class JwtService {
 
     public Optional<UsuarioAutenticado> validar(String token) {
         try {
-            Claims c = Jwts.parser().verifyWith(clave).build().parseSignedClaims(token).getPayload();
+            // La expiración se evalúa con el mismo reloj con el que se emitió el token,
+            // para que emisión y validación compartan la misma referencia de tiempo.
+            Claims c = Jwts.parser()
+                    .verifyWith(clave)
+                    .clock(() -> Date.from(reloj.instant()))
+                    .build()
+                    .parseSignedClaims(token)
+                    .getPayload();
             Number empleado = c.get("empleado", Number.class);
             return Optional.of(new UsuarioAutenticado(
                     Long.valueOf(c.getSubject()),
